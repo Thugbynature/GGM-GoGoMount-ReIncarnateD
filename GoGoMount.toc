@@ -1,0 +1,18 @@
+## Interface: 120107, 16001
+## Title: |cffffd700[T.H.U.G.]|r |cff00ccff[GGM] GoGoMount|r |cffff9900Re:IncarnateD|r
+## Version: 2026.12.08
+## Notes: One-key solution for mounting/dismounting, supports Retail and Classic/Forever.
+## Notes-ruRU: Универсальный призыв транспорта одной кнопкой для Retail и Classic/Forever.
+## Author: The Notorious T.H.U.G. [R:ID] (Original: Gadgets / Tiker)
+## Category: [T.H.U.G.]
+## Group: GoGoMount
+## X-Curse-Project-ID: 1804777
+## OptionalDeps: LibStub, LibDataBroker-1.1
+## IconTexture: Interface\AddOns\GoGoMount\Media\icon
+## AddonCompartmentFunc: GoGoMount_OnAddonCompartmentClick
+## AddonCompartmentFuncOnEnter: GoGoMount_OnAddonCompartmentEnter
+## AddonCompartmentFuncOnLeave: GoGoMount_OnAddonCompartmentLeave
+## SavedVariablesPerCharacter: GoGo_Prefs, GoGo_DebugLog
+## SavedVariables: GoGoMount_MountSettings
+
+GoGoMount.xml
