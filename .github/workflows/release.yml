@@ -17,3 +17,4 @@ jobs:
         uses: BigWigsMods/packager@v2
         env:
           CF_API_KEY: ${{ secrets.CF_API_KEY }}
+          RELEASE_NAME: ${{ github.event.repository.name }}-${{ github.ref_name }}.zip
