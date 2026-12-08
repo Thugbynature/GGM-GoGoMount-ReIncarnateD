@@ -14,7 +14,7 @@ jobs:
           fetch-depth: 0
 
       - name: Set Release Name
-        run: echo "${{ github.event.repository.name }}-${{ github.ref_name }}.zip" > RELEASE_CHANGELOG.txt
+        run: echo "GoGoMount-ReIncarnateD-${{ github.ref_name }}.zip" > RELEASE_CHANGELOG.txt
 
       - name: Run BigWigsMods Packager
         uses: BigWigsMods/packager@v2
