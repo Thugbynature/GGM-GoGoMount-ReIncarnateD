@@ -6,6 +6,17 @@ local IsUsableItem = C_Item and C_Item.IsUsableItem or IsUsableItem
 local GetItemInfo = C_Item and C_Item.GetItemInfo or GetItemInfo
 local GetItemCooldown = C_Container and C_Container.GetItemCooldown or GetItemCooldown
 
+local function GoGo_FindAuraByName(name, unit)
+	if not name then return nil end
+	if AuraUtil and AuraUtil.FindAuraByName then
+		return AuraUtil.FindAuraByName(name, unit)
+	elseif C_UnitAuras and C_UnitAuras.GetAuraDataBySpellName then
+		local aura = C_UnitAuras.GetAuraDataBySpellName(unit, name)
+		return aura and aura.name or nil
+	end
+	return nil
+end
+
 function GoGo_ZonePrefMount(SpellID)
 if not SpellID then return end
 SpellID = tonumber(SpellID)
@@ -119,7 +130,7 @@ end
 local GoGo_Macro = ""
 if GoGo_Buff then
 local name = GoGo_GetSpellName(GoGo_Buff)
-if name and AuraUtil and AuraUtil.FindAuraByName(name, "player") then
+if name and AuraUtil and GoGo_FindAuraByName(name, "player") then
 GoGo_Macro = GoGo_Macro .. "/cancelaura " .. name .. "\n"
 end
 return GoGo_Macro
@@ -127,7 +138,7 @@ end
 if GoGo_Variables.DebuffDB then
 for i = 1, #GoGo_Variables.DebuffDB do
 local name = GoGo_GetSpellName(GoGo_Variables.DebuffDB[i])
-if name and AuraUtil and AuraUtil.FindAuraByName(name, "player") then
+if name and AuraUtil and GoGo_FindAuraByName(name, "player") then
 GoGo_Macro = GoGo_Macro .. "/cancelaura " .. name .. "\n"
 end
 end
@@ -344,7 +355,7 @@ end
 
 function GoGo_UpdateZonePrefs()
 GoGo_Variables.Player.Zone = GetRealZoneText()
-GoGo_Variables.Player.MapID = C_Map.GetBestMapForUnit("player")
+GoGo_Variables.Player.MapID = (C_Map and C_Map.GetBestMapForUnit and C_Map.GetBestMapForUnit("player")) or 0
 if GoGo_Variables.Player.MapID then
 GoGo_Variables.Player.ZoneID = GoGo_Variables.ZoneMapID[GoGo_Variables.Player.MapID]
 end
@@ -443,17 +454,6 @@ end
 return false
 end
 
-local function GoGo_FindAuraByName(name, unit)
-if not name then return nil end
-if AuraUtil and AuraUtil.FindAuraByName then
-return AuraUtil.FindAuraByName(name, unit)
-elseif C_UnitAuras and C_UnitAuras.GetAuraDataBySpellName then
-local aura = C_UnitAuras.GetAuraDataBySpellName(unit, name)
-return aura and aura.name or nil
-end
-return nil
-end
-
 ---------
 function GoGo_OnLoad()
 ---------
@@ -523,7 +523,7 @@ if GoGo_Prefs.autodismount then
 GoGo_SetOptionAutoDismount(1)
 end
 elseif event == "PLAYER_REGEN_DISABLED" then
-GoGo_Variables.Player.MapID = C_Map.GetBestMapForUnit("player")
+GoGo_Variables.Player.MapID = (C_Map and C_Map.GetBestMapForUnit and C_Map.GetBestMapForUnit("player")) or 0
 GoGo_Variables.Player.ZoneID = GoGo_Variables.Player.MapID and GoGo_Variables.ZoneMapID[GoGo_Variables.Player.MapID]
 for i, button in ipairs({GoGoButton, GoGoButton2, GoGoButton3}) do
 if GoGo_Variables.Player.Class == "SHAMAN" then
@@ -549,7 +549,7 @@ end
 end
 elseif event == "ZONE_CHANGED_NEW_AREA" or event == "ZONE_CHANGED_INDOORS" or event == "ZONE_CHANGED" then
 GoGo_Variables.Player.Zone = GetRealZoneText()
-GoGo_Variables.Player.MapID = C_Map.GetBestMapForUnit("player")
+GoGo_Variables.Player.MapID = (C_Map and C_Map.GetBestMapForUnit and C_Map.GetBestMapForUnit("player")) or 0
 GoGo_Variables.Player.ZoneID = GoGo_Variables.Player.MapID and GoGo_Variables.ZoneMapID[GoGo_Variables.Player.MapID]
 if GoGo_Variables.Debug >= 5 then GoGo_ZoneCheck() end
 GoGo_UpdateZonePrefs()
@@ -572,7 +572,7 @@ end
 elseif (event == "PLAYER_ENTERING_WORLD") then
 GoGo_StartStopDebug(0)
 GoGo_Variables.Player.Zone = GetRealZoneText()
-GoGo_Variables.Player.MapID = C_Map.GetBestMapForUnit("player")
+GoGo_Variables.Player.MapID = (C_Map and C_Map.GetBestMapForUnit and C_Map.GetBestMapForUnit("player")) or 0
 if GoGo_Variables.Player.MapID then
 GoGo_Variables.Player.ZoneID = GoGo_Variables.ZoneMapID[GoGo_Variables.Player.MapID]
 end
@@ -1024,7 +1024,8 @@ GoGo_GetMountDB()
 end
 
 -- Ветка 1: Для Retail (берем маунтов из журнала транспорта)
-if C_MountJournal and C_MountJournal.GetMountIDs then
+	local isRetail = ((select(4, GetBuildInfo()) or 0) >= 100000)
+	if isRetail and C_MountJournal and C_MountJournal.GetMountIDs then
 local mountIDs = C_MountJournal.GetMountIDs()
 for _, id in pairs(mountIDs) do
 local _, SpellID, _, _, isUsable, _, _, _, _, _, isCollected = C_MountJournal.GetMountInfoByID(id)
@@ -1258,6 +1259,7 @@ end --function
 
 ---------
 function GoGo_GetProfSkillLevel(searchname)
+	if not GetProfessions then return 0 end
 ---------
 local prof1, prof2 = GetProfessions()
 if prof1 then
@@ -1450,7 +1452,7 @@ end
 
 if not GoGo_Variables.ZoneExclude.ThousandNeedles then
 local buffName = GoGo_GetSpellName(75627)
-if buffName and AuraUtil.FindAuraByName(buffName, "player") and IsSwimming() then
+if buffName and GoGo_FindAuraByName(buffName, "player") and IsSwimming() then
 local GoGo_TempMountDB = GoGo_FilterMountsIn(GoGo_Variables.FilteredMounts, 400)
 for i = 1, #GoGo_TempMountDB do
 GoGo_Variables.MountDB[GoGo_TempMountDB[i]][10001] = 108
@@ -1462,7 +1464,7 @@ end
 end
 
 local glideBuff = GoGo_GetSpellName(80610)
-if glideBuff and AuraUtil.FindAuraByName(glideBuff, "player") and IsSwimming() then
+if glideBuff and GoGo_FindAuraByName(glideBuff, "player") and IsSwimming() then
 local GoGo_TempMountDB = GoGo_FilterMountsIn(GoGo_Variables.FilteredMounts, 405)
 for i = 1, #GoGo_TempMountDB do
 GoGo_Variables.MountDB[GoGo_TempMountDB[i]][10001] = 101
@@ -1474,7 +1476,7 @@ end
 
 if (GoGo_Variables.Player.ZoneID == 610) or (GoGo_Variables.Player.ZoneID == 614) or (GoGo_Variables.Player.ZoneID == 615) then
 local seaLegsName = GoGo_GetSpellName(GoGo_Variables.Localize.SeaLegs)
-if seaLegsName and AuraUtil.FindAuraByName(seaLegsName, "player") then
+if seaLegsName and GoGo_FindAuraByName(seaLegsName, "player") then
 GoGo_UpdateMountSpeedDB(GoGo_Variables.FilteredMounts, 404, 10001, 270)
 GoGo_TableAddUnique(GoGo_Variables.WaterSpeed, 270)
 GoGo_UpdateMountSpeedDB(GoGo_Variables.FilteredMounts, 404, 10004, 270)
@@ -1483,7 +1485,7 @@ end
 end
 
 local cropBuff = GoGo_GetSpellName(170495)
-if (GoGo_Variables.Player.ZoneID == 978) and cropBuff and (AuraUtil.FindAuraByName(cropBuff, "player")) then
+if (GoGo_Variables.Player.ZoneID == 978) and cropBuff and (GoGo_FindAuraByName(cropBuff, "player")) then
 local GoGo_TempMountDB = GoGo_FilterMountsIn(GoGo_Variables.FilteredMounts, 701) or {}
 for i = 1, #GoGo_TempMountDB do
 GoGo_Variables.MountDB[GoGo_TempMountDB[i]][6] = true
@@ -2434,7 +2436,7 @@ GoGo_DebugAddLine("Information: GoGoMount Version " .. (GetAddOnMetadata("GoGoMo
 GoGo_DebugAddLine("Information: World of Warcraft build version:  " .. select(4, _G.GetBuildInfo()))
 GoGo_DebugAddLine("Information: Client locale is " .. GetLocale())
 GoGo_DebugAddLine("Information: Location = " .. (GetRealZoneText() or "") .. " - " .. (GetZoneText() or "") .. " - " .. (GetSubZoneText() or "") .. " - " .. (GetMinimapZoneText() or ""))
-GoGo_DebugAddLine("Information: Current zone area ID: " .. tostring(C_Map.GetBestMapForUnit("player")))
+GoGo_DebugAddLine("Information: Current zone area ID: " .. tostring((C_Map and C_Map.GetBestMapForUnit and C_Map.GetBestMapForUnit("player")) or 0))
 GoGo_DebugAddLine("Information: Current unit speed is " .. tostring(GetUnitSpeed("player")))
 GoGo_DebugAddLine("Information: We are level " .. tostring(UnitLevel("player")))
 GoGo_DebugAddLine("Information: We are a " .. tostring(GoGo_Variables.Player.Race) .. " " .. tostring(GoGo_Variables.Player.Class))
@@ -2551,53 +2553,69 @@ function GoGoMount_PreClickRandomFavorite(self)
 end
 
 local function GoGoMount_OpenKeybindings()
-    if InCombatLockdown() then
-        GoGoMount_ThugPrint(GetLocale() == "ruRU" and "Нельзя открыть назначение клавиш в бою." or "Cannot open keybindings in combat.")
-        return
-    end
-    if Settings and Settings.OpenToCategory and Settings.KEYBINDINGS_CATEGORY_ID then
-        Settings.OpenToCategory(Settings.KEYBINDINGS_CATEGORY_ID)
-        C_Timer.After(0.1, function()
-            if SettingsPanel and SettingsPanel.SearchBox then
-                SettingsPanel.SearchBox:SetText("GGM")
-                local onTextChanged = SettingsPanel.SearchBox:GetScript("OnTextChanged")
-                if onTextChanged then
-                    onTextChanged(SettingsPanel.SearchBox, true)
-                end
-            end
-        end)
-    elseif KeyBindingFrame_LoadUI then
-        KeyBindingFrame_LoadUI()
-        if KeyBindingFrame then
-            ShowUIPanel(KeyBindingFrame)
-        end
-    end
+	if InCombatLockdown() then
+		GoGoMount_ThugPrint(GetLocale() == "ruRU" and "Нельзя открыть назначение клавиш в бою." or "Cannot open keybindings in combat.")
+		return
+	end
+	local isRetail = ((select(4, GetBuildInfo()) or 0) >= 100000)
+	if Settings and Settings.OpenToCategory and Settings.KEYBINDINGS_CATEGORY_ID then
+		if not isRetail and SettingsPanel and SettingsPanel.SearchBox and SettingsPanel.SearchBox:GetText() ~= "" then
+			SettingsPanel.SearchBox:SetText("")
+			local onTextChanged = SettingsPanel.SearchBox:GetScript("OnTextChanged")
+			if onTextChanged then
+				onTextChanged(SettingsPanel.SearchBox, true)
+			end
+		end
+		Settings.OpenToCategory(Settings.KEYBINDINGS_CATEGORY_ID)
+		C_Timer.After(0.1, function()
+			if isRetail then
+				if SettingsPanel and SettingsPanel.SearchBox then
+					SettingsPanel.SearchBox:SetText("GGM")
+					local onTextChanged = SettingsPanel.SearchBox:GetScript("OnTextChanged")
+					if onTextChanged then
+						onTextChanged(SettingsPanel.SearchBox, true)
+					end
+				end
+			else
+				local layout = SettingsPanel and SettingsPanel.Container and SettingsPanel.Container.SettingsList and SettingsPanel.Container.SettingsList.ScrollBox
+				if layout and layout.ScrollToEnd then
+					layout:ScrollToEnd()
+				end
+			end
+		end)
+	elseif KeyBindingFrame_LoadUI then
+		KeyBindingFrame_LoadUI()
+		if KeyBindingFrame then
+			ShowUIPanel(KeyBindingFrame)
+		end
+	end
 end
 
-local function GoGoMount_ShowCopyPopup(titleText, url)
-    if not StaticPopupDialogs["GOGOMOUNT_COPY_URL"] then
-        StaticPopupDialogs["GOGOMOUNT_COPY_URL"] = {
-            text = "%s",
-            button1 = CLOSE,
-            hasEditBox = true,
-            editBoxWidth = 320,
-            OnShow = function(self, data)
-                local editBox = self.EditBox or self.editBox
-                if editBox then
-                    editBox:SetText(data or "")
-                    editBox:SetFocus()
-                    editBox:HighlightText()
-                end
-            end,
-            EditBoxOnEscapePressed = function(self)
-                self:GetParent():Hide()
-            end,
-            timeout = 0,
-            whileDead = true,
-            hideOnEscape = true,
-        }
-    end
-    StaticPopup_Show("GOGOMOUNT_COPY_URL", titleText, nil, url)
+local function GoGoMount_ShowCopyPopup(url)
+	local isRu = (GetLocale() == "ruRU")
+	if not StaticPopupDialogs["GOGOMOUNT_COPY_URL"] then
+		StaticPopupDialogs["GOGOMOUNT_COPY_URL"] = {
+			text = isRu and "Нажмите Ctrl+C, чтобы скопировать ссылку:" or "Press Ctrl+C to copy the link:",
+			button1 = OKAY,
+			hasEditBox = true,
+			editBoxWidth = 320,
+			OnShow = function(self, data)
+				local editBox = self.EditBox or self.editBox
+				if editBox then
+					editBox:SetText(data or "")
+					editBox:SetFocus()
+					editBox:HighlightText()
+				end
+			end,
+			EditBoxOnEscapePressed = function(self)
+				self:GetParent():Hide()
+			end,
+			timeout = 0,
+			whileDead = true,
+			hideOnEscape = true,
+		}
+	end
+	StaticPopup_Show("GOGOMOUNT_COPY_URL", nil, nil, url)
 end
 
 local GoGoMount_MinimapButton
@@ -2635,16 +2653,24 @@ local function GoGoMount_UpdateMinimapButton()
         overlay:SetTexture("Interface\\Minimap\\MiniMap-TrackingBorder")
         overlay:SetPoint("TOPLEFT")
 
+        local mask = btn:CreateMaskTexture()
+        mask:SetTexture("Interface\\Masks\\CircleMaskScalable", "CLAMPTOBLACKADDITIVE", "CLAMPTOBLACKADDITIVE")
+        mask:SetSize(21, 21)
+        mask:SetPoint("TOPLEFT", 6, -5)
+
         local bg = btn:CreateTexture(nil, "BACKGROUND")
-        bg:SetSize(20, 20)
-        bg:SetTexture("Interface\\Minimap\\UI-Minimap-Background")
-        bg:SetPoint("TOPLEFT", 7, -5)
+        bg:SetSize(21, 21)
+        bg:SetColorTexture(0, 0, 0, 1)
+        bg:SetPoint("TOPLEFT", 6, -5)
+        bg:AddMaskTexture(mask)
 
         local icon = btn:CreateTexture(nil, "ARTWORK")
-        icon:SetSize(18, 18)
+        icon:SetSize(20, 20)
         icon:SetTexture(ADDON_ICON)
-        icon:SetPoint("TOPLEFT", 7, -6)
-        icon:SetTexCoord(0.08, 0.92, 0.08, 0.92)
+        icon:SetPoint("TOPLEFT", 6, -5)
+        icon:SetTexCoord(0, 1, 0, 1)
+        icon:AddMaskTexture(mask)
+
 
         btn:SetScript("OnDragStart", function(self)
             self:LockHighlight()
@@ -2720,55 +2746,49 @@ local function GoGoMount_EnhanceOptionsPanel()
     keyBtn:SetScript("OnClick", GoGoMount_OpenKeybindings)
 
     -- Крупный логотип студии в правом нижнем углу
-    local studioBadge = CreateFrame("Frame", nil, GoGo_Panel)
-    studioBadge:SetSize(64, 64)
-    studioBadge:SetPoint("BOTTOMRIGHT", GoGo_Panel, "BOTTOMRIGHT", -16, 14)
+    	local logo = CreateFrame("Frame", nil, GoGo_Panel)
+	logo:SetSize(64, 64)
+	logo:SetPoint("BOTTOMRIGHT", GoGo_Panel, "BOTTOMRIGHT", -16, 14)
 
-    local studioTex = studioBadge:CreateTexture(nil, "ARTWORK")
-    studioTex:SetAllPoints()
-    studioTex:SetTexture(STUDIO_LOGO)
+	local logoTex = logo:CreateTexture(nil, "ARTWORK")
+	logoTex:SetAllPoints()
+	logoTex:SetTexture(STUDIO_LOGO)
 
-    studioBadge:SetScript("OnEnter", function(self)
-        GameTooltip:SetOwner(self, "ANCHOR_TOPLEFT")
-        GameTooltip:AddLine("|cffffd700The Notorious T.H.U.G. [R:ID]|r")
-        GameTooltip:AddLine("|cff00ccffThe Notorious Tech Hustler of UI & Gear [R:ID]|r")
-        GameTooltip:Show()
-    end)
-    studioBadge:SetScript("OnLeave", function()
-        GameTooltip:Hide()
-    end)
+	logo:SetScript("OnEnter", function(self)
+		GameTooltip:SetOwner(self, "ANCHOR_TOPLEFT")
+		GameTooltip:AddLine("|cffffd700The Notorious T.H.U.G. [R:ID]|r")
+		GameTooltip:AddLine("|cff00ccffThe Notorious Tech Hustler of UI & Gear [R:ID]|r")
+		GameTooltip:Show()
+	end)
+	logo:SetScript("OnLeave", function()
+		GameTooltip:Hide()
+	end)
 
-    local footerText = GoGo_Panel:CreateFontString(nil, "ARTWORK", "GameFontDisableSmall")
-    footerText:SetPoint("BOTTOMLEFT", GoGo_Panel, "BOTTOMLEFT", 16, 48)
-    footerText:SetPoint("BOTTOMRIGHT", studioBadge, "BOTTOMLEFT", -12, 34)
-    footerText:SetJustifyH("LEFT")
-    footerText:SetWordWrap(true)
-    footerText:SetText(isRu
-        and "Нашли ошибку, есть идея для новой функции или хотите оставить отзыв? Заходите на страницу проекта на CurseForge — мы читаем все комментарии и регулярно обновляем аддоны!"
-        or "Found a bug, have a feature request, or want to leave feedback? Visit our CurseForge page — we read every comment and keep our addons updated!")
+	local footerText = GoGo_Panel:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+	footerText:SetPoint("BOTTOMLEFT", GoGo_Panel, "BOTTOMLEFT", 16, 46)
+	footerText:SetWidth(520)
+	footerText:SetJustifyH("LEFT")
+	footerText:SetText(isRu
+		and "Нашли баг, есть идея или хотите оставить отзыв? Заходите на нашу страницу CurseForge — мы читаем каждый комментарий и регулярно обновляем аддоны!"
+		or "Found a bug, have a feature request, or want to leave feedback? Visit our CurseForge page — we read every comment and keep our addons updated!")
 
-    local addonUrlBtn = CreateFrame("Button", nil, GoGo_Panel, "UIPanelButtonTemplate")
-    addonUrlBtn:SetSize(195, 22)
-    addonUrlBtn:SetPoint("BOTTOMLEFT", GoGo_Panel, "BOTTOMLEFT", 16, 16)
-    addonUrlBtn:SetText(isRu and "Страница GoGoMount" or "GoGoMount Page")
-    addonUrlBtn:SetScript("OnClick", function()
-        GoGoMount_ShowCopyPopup(
-            isRu and "Скопируйте ссылку на страницу аддона (Ctrl+C):" or "Copy addon page URL (Ctrl+C):",
-            "https://www.curseforge.com/wow/addons/gogomount-reincarnated"
-)
-    end)
+	local cfProjectBtn = CreateFrame("Button", nil, GoGo_Panel, "UIPanelButtonTemplate")
+	cfProjectBtn:SetSize(150, 22)
+	cfProjectBtn:SetPoint("BOTTOMLEFT", GoGo_Panel, "BOTTOMLEFT", 16, 16)
+	cfProjectBtn:SetText(isRu and "Страница аддона" or "Addon Page")
+	cfProjectBtn:SetScript("OnClick", function()
+		GoGoMount_ShowCopyPopup("https://www.curseforge.com/wow/addons/gogomount-reincarnated")
+	end)
 
-    local allAddonsBtn = CreateFrame("Button", nil, GoGo_Panel, "UIPanelButtonTemplate")
-    allAddonsBtn:SetSize(215, 22)
-    allAddonsBtn:SetPoint("LEFT", addonUrlBtn, "RIGHT", 10, 0)
-    allAddonsBtn:SetText(isRu and "Все аддоны T.H.U.G. [R:ID]" or "All T.H.U.G. [R:ID] Addons")
-    allAddonsBtn:SetScript("OnClick", function()
-        GoGoMount_ShowCopyPopup(
-            isRu and "Скопируйте ссылку на все наши проекты (Ctrl+C):" or "Copy link to all our addons (Ctrl+C):",
-"https://www.curseforge.com/members/the_notorious_thug/projects"
-)
-end)
+	local cfStudioBtn = CreateFrame("Button", nil, GoGo_Panel, "UIPanelButtonTemplate")
+	cfStudioBtn:SetSize(165, 22)
+	cfStudioBtn:SetPoint("LEFT", cfProjectBtn, "RIGHT", 8, 0)
+	cfStudioBtn:SetText(isRu and "Все проекты студии" or "All Studio Projects")
+	cfStudioBtn:SetScript("OnClick", function()
+		GoGoMount_ShowCopyPopup("https://www.curseforge.com/members/the_notorious_thug/projects")
+	end)
 end
+
 local function GoGoMount_SummonServiceMount()
 local isRu = (GetLocale() == "ruRU")
 if InCombatLockdown() then
@@ -2820,75 +2840,90 @@ end
 local loadFrame = CreateFrame("Frame")
 loadFrame:RegisterEvent("ADDON_LOADED")
 loadFrame:SetScript("OnEvent", function(self, event, loadedAddon)
-if loadedAddon == "GoGoMount" then
-local ver = (C_AddOns and C_AddOns.GetAddOnMetadata or GetAddOnMetadata)("GoGoMount", "Version") or ""
-local isRu = (GetLocale() == "ruRU")
-if not BINDING_NAME_GOGOBINDING4 then
-BINDING_NAME_GOGOBINDING4 = isRu and "Призыв ремонтного / торгового маунта" or "Mount Repair / Vendor Mount"
-end
-if not BINDING_NAME_GOGOBINDING5 then
-BINDING_NAME_GOGOBINDING5 = isRu and "Призвать случайного избранного транспорта (Журнал)" or "Summon Random Favorite Mount (Journal)"
-end
-for _, key in ipairs({"BINDING_NAME_GOGOBINDING", "BINDING_NAME_GOGOBINDING2", "BINDING_NAME_GOGOBINDING3", "BINDING_NAME_GOGOBINDING4", "BINDING_NAME_GOGOBINDING5"}) do
-if _G[key] and not string.find(_G[key], "GGM", 1, true) then
-_G[key] = "[GGM] " .. _G[key]
-end
-end
-GoGoMount_EnhanceOptionsPanel()
-GoGoMount_UpdateMinimapButton()
-local ldb = LibStub and LibStub("LibDataBroker-1.1", true)
-if ldb then
-ldb:NewDataObject("GoGoMount", {
-type = "launcher",
-text = "GoGoMount [GGM]",
-icon = ADDON_ICON,
-OnClick = function(_, button)
-GoGoMount_OnAddonCompartmentClick("GoGoMount", button)
-end,
-OnTooltipShow = function(tooltip)
-tooltip:AddLine("|cffffd700[T.H.U.G. [R:ID]]|r |cff00ccffGoGoMount [GGM]|r |cffff9900Re:IncarnateD|r")
-if isRu then
-tooltip:AddLine("ЛКМ: Открыть настройки аддона", 1, 1, 1)
-tooltip:AddLine("ПКМ: Назначение клавиш [GGM]", 0.8, 0.8, 0.8)
-else
-tooltip:AddLine("Left-Click: Open addon options", 1, 1, 1)
-tooltip:AddLine("Right-Click: Keybindings [GGM]", 0.8, 0.8, 0.8)
-end
-end,
-})
-end
-if isRu then
-GoGoMount_ThugPrint("загружен, версия |cffffd700" .. ver .. "|r. Команда для списка команд: |cff00ccff/ggm|r")
-else
-GoGoMount_ThugPrint("loaded, version |cffffd700" .. ver .. "|r. Type |cff00ccff/ggm|r for commands.")
-end
-self:UnregisterEvent("ADDON_LOADED")
-end
+	if loadedAddon == "GoGoMount" then
+		local ver = (C_AddOns and C_AddOns.GetAddOnMetadata or GetAddOnMetadata)("GoGoMount", "Version") or ""
+		local isRu = (GetLocale() == "ruRU")
+		local buildVersion = select(4, GetBuildInfo()) or 0
+		local isRetail = (buildVersion >= 100000)
+
+		if not BINDING_NAME_GOGOBINDING4 then
+			BINDING_NAME_GOGOBINDING4 = isRu and "Призыв ремонтного / торгового маунта" or "Mount Repair / Vendor Mount"
+		end
+		if not BINDING_NAME_GOGOBINDING5 then
+			BINDING_NAME_GOGOBINDING5 = isRu and "Призвать случайного избранного транспорта (Журнал)" or "Summon Random Favorite Mount (Journal)"
+		end
+
+		for i, key in ipairs({"BINDING_NAME_GOGOBINDING", "BINDING_NAME_GOGOBINDING2", "BINDING_NAME_GOGOBINDING3", "BINDING_NAME_GOGOBINDING4", "BINDING_NAME_GOGOBINDING5"}) do
+			if _G[key] then
+				if not string.find(_G[key], "GGM", 1, true) then
+					_G[key] = "[GGM] " .. _G[key]
+				end
+				if not isRetail and i >= 2 and not string.find(_G[key], "(Retail)", 1, true) then
+					_G[key] = _G[key] .. " (Retail)"
+				end
+			end
+		end
+
+		GoGoMount_EnhanceOptionsPanel()
+		GoGoMount_UpdateMinimapButton()
+
+		local ldb = LibStub and LibStub("LibDataBroker-1.1", true)
+		if ldb then
+			ldb:NewDataObject("GoGoMount", {
+				type = "launcher",
+				text = "GoGoMount [GGM]",
+				icon = ADDON_ICON,
+				OnClick = function(_, button)
+					GoGoMount_OnAddonCompartmentClick("GoGoMount", button)
+				end,
+				OnTooltipShow = function(tooltip)
+					tooltip:AddLine("|cffffd700[T.H.U.G. [R:ID]]|r |cff00ccffGoGoMount [GGM]|r |cffff9900Re:IncarnateD|r")
+					if isRu then
+						tooltip:AddLine("ЛКМ: Открыть настройки аддона", 1, 1, 1)
+						tooltip:AddLine("ПКМ: Назначение клавиш [GGM]", 0.8, 0.8, 0.8)
+					else
+						tooltip:AddLine("Left-Click: Open addon options", 1, 1, 1)
+						tooltip:AddLine("Right-Click: Keybindings [GGM]", 0.8, 0.8, 0.8)
+					end
+				end,
+			})
+		end
+
+		if isRu then
+			GoGoMount_ThugPrint("загружен, версия |cffffd700" .. ver .. "|r. Команда для списка команд: |cff00ccff/ggm|r")
+		else
+			GoGoMount_ThugPrint("loaded, version |cffffd700" .. ver .. "|r. Type |cff00ccff/ggm|r for commands.")
+		end
+
+		self:UnregisterEvent("ADDON_LOADED")
+	end
 end)
+
 function GoGoMount_OnAddonCompartmentClick(addonName, buttonName)
-    if buttonName == "RightButton" then
-        GoGoMount_OpenKeybindings()
-    else
-        if SlashCmdList["GOGOMOUNT"] then
-            SlashCmdList["GOGOMOUNT"]("options")
-        elseif SlashCmdList["GOGO"] then
-            SlashCmdList["GOGO"]("options")
-        end
-    end
+	if buttonName == "RightButton" then
+		GoGoMount_OpenKeybindings()
+	else
+		if SlashCmdList["GOGOMOUNT"] then
+			SlashCmdList["GOGOMOUNT"]("options")
+		elseif SlashCmdList["GOGO"] then
+			SlashCmdList["GOGO"]("options")
+		end
+	end
 end
 
 function GoGoMount_OnAddonCompartmentEnter(addonName, menuButton)
-GameTooltip:SetOwner(menuButton, "ANCHOR_LEFT")
-GameTooltip:AddLine("|cffffd700[T.H.U.G. [R:ID]]|r |cff00ccffGoGoMount [GGM]|r |cffff9900Re:IncarnateD|r")
-if GetLocale() == "ruRU" then
-GameTooltip:AddLine("ЛКМ: Открыть настройки аддона", 1, 1, 1)
-GameTooltip:AddLine("ПКМ: Назначение клавиш [GGM]", 0.8, 0.8, 0.8)
-else
-GameTooltip:AddLine("Left-Click: Open addon options", 1, 1, 1)
-GameTooltip:AddLine("Right-Click: Keybindings [GGM]", 0.8, 0.8, 0.8)
+	GameTooltip:SetOwner(menuButton, "ANCHOR_LEFT")
+	GameTooltip:AddLine("|cffffd700[T.H.U.G. [R:ID]]|r |cff00ccffGoGoMount [GGM]|r |cffff9900Re:IncarnateD|r")
+	if GetLocale() == "ruRU" then
+		GameTooltip:AddLine("ЛКМ: Открыть настройки аддона", 1, 1, 1)
+		GameTooltip:AddLine("ПКМ: Назначение клавиш [GGM]", 0.8, 0.8, 0.8)
+	else
+		GameTooltip:AddLine("Left-Click: Open addon options", 1, 1, 1)
+		GameTooltip:AddLine("Right-Click: Keybindings [GGM]", 0.8, 0.8, 0.8)
+	end
+	GameTooltip:Show()
 end
-GameTooltip:Show()
-end
+
 function GoGoMount_OnAddonCompartmentLeave(addonName, menuButton)
-GameTooltip:Hide()
+	GameTooltip:Hide()
 end

@@ -1,8 +1,8 @@
 local _
 
 function GoGo_ZoneMapIDMigration()
-	local iMapID = C_Map.GetBestMapForUnit("player")
-	if not iMapID then return end
+	local iMapID = (C_Map and C_Map.GetBestMapForUnit and C_Map.GetBestMapForUnit("player")) or 0
+	if not iMapID or iMapID == 0 then return end
 	
 	local iZoneID = GoGo_Variables.ZoneMapID[iMapID] or 0
 	
@@ -31,7 +31,14 @@ function GoGo_ZoneCheck()
 	GoGo_Variables.ZoneExclude.UseMountGroup = nil
 	GoGo_Variables.InBattleground = false
 	GoGo_Variables.ZoneExclude.LegionZones = true
-	GoGo_Variables.Player.MapID = C_Map.GetBestMapForUnit("player")
+	GoGo_Variables.Player.MapID = (C_Map and C_Map.GetBestMapForUnit and C_Map.GetBestMapForUnit("player")) or 0
+
+	if not IsFlyableArea then
+		GoGo_Variables.ZoneExclude.CanFly = false
+		GoGo_Variables.NoFlying = true
+		GoGo_Variables.ZoneExclude.RestrictedIndoorMounts = IsIndoors()
+		return
+	end
 
 	local mapID = GoGo_Variables.Player.MapID
 

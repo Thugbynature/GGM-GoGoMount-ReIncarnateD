@@ -1,6 +1,6 @@
 ## Interface: 120107, 16001
 ## Title: |cffffd700[T.H.U.G.]|r |cff00ccff[GGM] GoGoMount|r |cffff9900Re:IncarnateD|r
-## Version: 2026.12.08
+## Version: 2026.12.11
 ## Notes: One-key solution for mounting/dismounting, supports Retail and Classic/Forever.
 ## Notes-ruRU: Универсальный призыв транспорта одной кнопкой для Retail и Classic/Forever.
 ## Author: The Notorious T.H.U.G. [R:ID] (Original: Gadgets / Tiker)
