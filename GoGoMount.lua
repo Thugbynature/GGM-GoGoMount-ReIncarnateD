@@ -2733,8 +2733,9 @@ local function GoGoMount_EnhanceOptionsPanel()
     local minimapCheck = CreateFrame("CheckButton", "GoGo_Panel_ShowMinimapBtnCheck", GoGo_Panel, "InterfaceOptionsCheckButtonTemplate")
     minimapCheck:SetPoint("BOTTOMLEFT", GoGo_Panel, "BOTTOMLEFT", 16, 126)
     _G["GoGo_Panel_ShowMinimapBtnCheckText"]:SetText(isRu and "Показывать кнопку у миникарты" or "Show Minimap Button")
-    minimapCheck:SetChecked(GoGo_Prefs.ShowMinimapButton ~= false)
+    minimapCheck:SetChecked(not GoGo_Prefs or GoGo_Prefs.ShowMinimapButton ~= false)
     minimapCheck:SetScript("OnClick", function(self)
+		if not GoGo_Prefs then GoGo_Prefs = {} end
         GoGo_Prefs.ShowMinimapButton = self:GetChecked() and true or false
         GoGoMount_UpdateMinimapButton()
     end)
@@ -2863,6 +2864,8 @@ loadFrame:SetScript("OnEvent", function(self, event, loadedAddon)
 				end
 			end
 		end
+		
+		if not GoGo_Prefs and GoGo_Settings_Default then GoGo_Settings_Default() end
 
 		GoGoMount_EnhanceOptionsPanel()
 		GoGoMount_UpdateMinimapButton()
