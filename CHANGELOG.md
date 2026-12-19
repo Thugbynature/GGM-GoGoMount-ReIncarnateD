@@ -1,5 +1,9 @@
 # [T.H.U.G.] [GGM] GoGoMount Re:IncarnateD Changelog:
 
+## [2026.12.19]
+
+- Minor fixes
+
 ## [2026.12.11]
 
 - Added full compatibility and API protections for WoW Forever (1.60.1) alongside Retail (12.1.7).
