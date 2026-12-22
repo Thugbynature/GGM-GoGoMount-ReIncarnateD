@@ -1,5 +1,9 @@
 # [T.H.U.G.] [GGM] GoGoMount Re:IncarnateD Changelog:
 
+## [2026.12.22]
+
+- Toc update
+
 ## [2026.12.19]
 
 - Minor fixes

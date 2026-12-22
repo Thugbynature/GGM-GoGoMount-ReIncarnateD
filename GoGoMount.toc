@@ -7,6 +7,7 @@
 ## Category: [T.H.U.G.]
 ## Group: GoGoMount
 ## X-Curse-Project-ID: 1804777
+## X-Wago-ID: Q6apEBNW
 ## OptionalDeps: LibStub, LibDataBroker-1.1
 ## IconTexture: Interface\AddOns\GoGoMount\Media\icon
 ## AddonCompartmentFunc: GoGoMount_OnAddonCompartmentClick
